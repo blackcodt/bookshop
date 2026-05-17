@@ -14,16 +14,295 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          active: boolean
+          created_at: string
+          display_name: string
+          id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          display_name?: string
+          id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          display_name?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      record_tools: {
+        Row: {
+          record_id: string
+          tool_id: string
+        }
+        Insert: {
+          record_id: string
+          tool_id: string
+        }
+        Update: {
+          record_id?: string
+          tool_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "record_tools_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "record_tools_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      records: {
+        Row: {
+          client_uuid: string | null
+          commission: number
+          created_at: string
+          customer_type: Database["public"]["Enums"]["customer_type"]
+          id: string
+          paid: boolean
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          pending_remark: string | null
+          price: number
+          recorded_by: string
+          service_id: string
+          staff_id: string
+          style_id: string | null
+        }
+        Insert: {
+          client_uuid?: string | null
+          commission?: number
+          created_at?: string
+          customer_type: Database["public"]["Enums"]["customer_type"]
+          id?: string
+          paid?: boolean
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          pending_remark?: string | null
+          price: number
+          recorded_by: string
+          service_id: string
+          staff_id: string
+          style_id?: string | null
+        }
+        Update: {
+          client_uuid?: string | null
+          commission?: number
+          created_at?: string
+          customer_type?: Database["public"]["Enums"]["customer_type"]
+          id?: string
+          paid?: boolean
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          pending_remark?: string | null
+          price?: number
+          recorded_by?: string
+          service_id?: string
+          staff_id?: string
+          style_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "records_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "records_style_id_fkey"
+            columns: ["style_id"]
+            isOneToOne: false
+            referencedRelation: "styles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          active: boolean
+          created_at: string
+          icon: string
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          icon?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      styles: {
+        Row: {
+          active: boolean
+          created_at: string
+          default_price: number
+          id: string
+          name: string
+          service_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          default_price?: number
+          id?: string
+          name: string
+          service_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          default_price?: number
+          id?: string
+          name?: string
+          service_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "styles_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tool_purchases: {
+        Row: {
+          id: string
+          purchased_at: string
+          qty: number
+          recorded_by: string | null
+          tool_name: string
+          unit_cost: number
+        }
+        Insert: {
+          id?: string
+          purchased_at?: string
+          qty?: number
+          recorded_by?: string | null
+          tool_name: string
+          unit_cost?: number
+        }
+        Update: {
+          id?: string
+          purchased_at?: string
+          qty?: number
+          recorded_by?: string | null
+          tool_name?: string
+          unit_cost?: number
+        }
+        Relationships: []
+      }
+      tools: {
+        Row: {
+          cost: number
+          created_at: string
+          finished_at: string | null
+          id: string
+          name: string
+          purchased_at: string
+          status: Database["public"]["Enums"]["tool_status"]
+        }
+        Insert: {
+          cost?: number
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          name: string
+          purchased_at?: string
+          status?: Database["public"]["Enums"]["tool_status"]
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          name?: string
+          purchased_at?: string
+          status?: Database["public"]["Enums"]["tool_status"]
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      current_role_rank: { Args: never; Returns: number }
+      has_any_admin: { Args: never; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "management" | "staff"
+      customer_type: "child" | "juvenile" | "adult"
+      payment_method: "transfer" | "cash"
+      tool_status: "in_use" | "finished"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +429,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "management", "staff"],
+      customer_type: ["child", "juvenile", "adult"],
+      payment_method: ["transfer", "cash"],
+      tool_status: ["in_use", "finished"],
+    },
   },
 } as const
