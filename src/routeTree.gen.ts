@@ -15,6 +15,8 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ServiceServiceIdRouteImport } from './routes/service.$serviceId'
+import { Route as ServiceServiceIdRecordsRouteImport } from './routes/service.$serviceId.records'
+import { Route as ServiceServiceIdAddRouteImport } from './routes/service.$serviceId.add'
 
 const LoadingRoute = LoadingRouteImport.update({
   id: '/loading',
@@ -46,6 +48,16 @@ const ServiceServiceIdRoute = ServiceServiceIdRouteImport.update({
   path: '/service/$serviceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServiceServiceIdRecordsRoute = ServiceServiceIdRecordsRouteImport.update({
+  id: '/records',
+  path: '/records',
+  getParentRoute: () => ServiceServiceIdRoute,
+} as any)
+const ServiceServiceIdAddRoute = ServiceServiceIdAddRouteImport.update({
+  id: '/add',
+  path: '/add',
+  getParentRoute: () => ServiceServiceIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -53,7 +65,9 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/intro': typeof IntroRoute
   '/loading': typeof LoadingRoute
-  '/service/$serviceId': typeof ServiceServiceIdRoute
+  '/service/$serviceId': typeof ServiceServiceIdRouteWithChildren
+  '/service/$serviceId/add': typeof ServiceServiceIdAddRoute
+  '/service/$serviceId/records': typeof ServiceServiceIdRecordsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -61,7 +75,9 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/intro': typeof IntroRoute
   '/loading': typeof LoadingRoute
-  '/service/$serviceId': typeof ServiceServiceIdRoute
+  '/service/$serviceId': typeof ServiceServiceIdRouteWithChildren
+  '/service/$serviceId/add': typeof ServiceServiceIdAddRoute
+  '/service/$serviceId/records': typeof ServiceServiceIdRecordsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,7 +86,9 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/intro': typeof IntroRoute
   '/loading': typeof LoadingRoute
-  '/service/$serviceId': typeof ServiceServiceIdRoute
+  '/service/$serviceId': typeof ServiceServiceIdRouteWithChildren
+  '/service/$serviceId/add': typeof ServiceServiceIdAddRoute
+  '/service/$serviceId/records': typeof ServiceServiceIdRecordsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +99,8 @@ export interface FileRouteTypes {
     | '/intro'
     | '/loading'
     | '/service/$serviceId'
+    | '/service/$serviceId/add'
+    | '/service/$serviceId/records'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +109,8 @@ export interface FileRouteTypes {
     | '/intro'
     | '/loading'
     | '/service/$serviceId'
+    | '/service/$serviceId/add'
+    | '/service/$serviceId/records'
   id:
     | '__root__'
     | '/'
@@ -97,6 +119,8 @@ export interface FileRouteTypes {
     | '/intro'
     | '/loading'
     | '/service/$serviceId'
+    | '/service/$serviceId/add'
+    | '/service/$serviceId/records'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -105,7 +129,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   IntroRoute: typeof IntroRoute
   LoadingRoute: typeof LoadingRoute
-  ServiceServiceIdRoute: typeof ServiceServiceIdRoute
+  ServiceServiceIdRoute: typeof ServiceServiceIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -152,8 +176,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServiceServiceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/service/$serviceId/records': {
+      id: '/service/$serviceId/records'
+      path: '/records'
+      fullPath: '/service/$serviceId/records'
+      preLoaderRoute: typeof ServiceServiceIdRecordsRouteImport
+      parentRoute: typeof ServiceServiceIdRoute
+    }
+    '/service/$serviceId/add': {
+      id: '/service/$serviceId/add'
+      path: '/add'
+      fullPath: '/service/$serviceId/add'
+      preLoaderRoute: typeof ServiceServiceIdAddRouteImport
+      parentRoute: typeof ServiceServiceIdRoute
+    }
   }
 }
+
+interface ServiceServiceIdRouteChildren {
+  ServiceServiceIdAddRoute: typeof ServiceServiceIdAddRoute
+  ServiceServiceIdRecordsRoute: typeof ServiceServiceIdRecordsRoute
+}
+
+const ServiceServiceIdRouteChildren: ServiceServiceIdRouteChildren = {
+  ServiceServiceIdAddRoute: ServiceServiceIdAddRoute,
+  ServiceServiceIdRecordsRoute: ServiceServiceIdRecordsRoute,
+}
+
+const ServiceServiceIdRouteWithChildren =
+  ServiceServiceIdRoute._addFileChildren(ServiceServiceIdRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -161,7 +212,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   IntroRoute: IntroRoute,
   LoadingRoute: LoadingRoute,
-  ServiceServiceIdRoute: ServiceServiceIdRoute,
+  ServiceServiceIdRoute: ServiceServiceIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
