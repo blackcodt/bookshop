@@ -1,26 +1,28 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
+import { isFirstRun } from "@/lib/offline-cache";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+function Index() {
+  const router = useRouter();
+  const { user, loading } = useAuth();
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isFirstRun()) {
+      router.navigate({ to: "/intro" });
+      return;
+    }
+    if (loading) return;
+    router.navigate({ to: user ? "/dashboard" : "/auth" });
+  }, [loading, user, router]);
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen grid place-items-center bg-background">
+      <div className="text-sm text-muted-foreground">Loading…</div>
     </div>
   );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
 }
