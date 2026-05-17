@@ -9,15 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as MeRouteImport } from './routes/me'
 import { Route as LoadingRouteImport } from './routes/loading'
 import { Route as IntroRouteImport } from './routes/intro'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ServiceServiceIdRouteImport } from './routes/service.$serviceId'
 import { Route as ServiceServiceIdRecordsRouteImport } from './routes/service.$serviceId.records'
 import { Route as ServiceServiceIdAddRouteImport } from './routes/service.$serviceId.add'
 
+const MeRoute = MeRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoadingRoute = LoadingRouteImport.update({
   id: '/loading',
   path: '/loading',
@@ -36,6 +43,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -61,20 +73,24 @@ const ServiceServiceIdAddRoute = ServiceServiceIdAddRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRoute
   '/intro': typeof IntroRoute
   '/loading': typeof LoadingRoute
+  '/me': typeof MeRoute
   '/service/$serviceId': typeof ServiceServiceIdRouteWithChildren
   '/service/$serviceId/add': typeof ServiceServiceIdAddRoute
   '/service/$serviceId/records': typeof ServiceServiceIdRecordsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRoute
   '/intro': typeof IntroRoute
   '/loading': typeof LoadingRoute
+  '/me': typeof MeRoute
   '/service/$serviceId': typeof ServiceServiceIdRouteWithChildren
   '/service/$serviceId/add': typeof ServiceServiceIdAddRoute
   '/service/$serviceId/records': typeof ServiceServiceIdRecordsRoute
@@ -82,10 +98,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRoute
   '/intro': typeof IntroRoute
   '/loading': typeof LoadingRoute
+  '/me': typeof MeRoute
   '/service/$serviceId': typeof ServiceServiceIdRouteWithChildren
   '/service/$serviceId/add': typeof ServiceServiceIdAddRoute
   '/service/$serviceId/records': typeof ServiceServiceIdRecordsRoute
@@ -94,30 +112,36 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/auth'
     | '/dashboard'
     | '/intro'
     | '/loading'
+    | '/me'
     | '/service/$serviceId'
     | '/service/$serviceId/add'
     | '/service/$serviceId/records'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/auth'
     | '/dashboard'
     | '/intro'
     | '/loading'
+    | '/me'
     | '/service/$serviceId'
     | '/service/$serviceId/add'
     | '/service/$serviceId/records'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/auth'
     | '/dashboard'
     | '/intro'
     | '/loading'
+    | '/me'
     | '/service/$serviceId'
     | '/service/$serviceId/add'
     | '/service/$serviceId/records'
@@ -125,15 +149,24 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   DashboardRoute: typeof DashboardRoute
   IntroRoute: typeof IntroRoute
   LoadingRoute: typeof LoadingRoute
+  MeRoute: typeof MeRoute
   ServiceServiceIdRoute: typeof ServiceServiceIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/loading': {
       id: '/loading'
       path: '/loading'
@@ -160,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -208,10 +248,12 @@ const ServiceServiceIdRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   DashboardRoute: DashboardRoute,
   IntroRoute: IntroRoute,
   LoadingRoute: LoadingRoute,
+  MeRoute: MeRoute,
   ServiceServiceIdRoute: ServiceServiceIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
