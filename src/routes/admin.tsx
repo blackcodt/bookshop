@@ -354,6 +354,7 @@ function Services() {
               size="sm"
               variant="ghost"
               onClick={async () => {
+                if (!supabase) return;
                 await supabase
                   .from("services")
                   .update({ active: !s.active })
