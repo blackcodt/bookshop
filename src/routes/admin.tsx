@@ -529,7 +529,13 @@ function ToolStats() {
       uses: number;
       revenue: number;
       lifespanDays: number | null;
+      daysInUse: number;
       status: string;
+      usesPerDay: number;
+      avgPeerLifespanDays: number | null;
+      avgPeerUses: number | null;
+      projectedDaysLeft: number | null;
+      projectedUsesLeft: number | null;
     }>
   >([]);
   useEffect(() => {
@@ -544,18 +550,65 @@ function ToolStats() {
         m.uses += 1;
         m.revenue += recMap[row.record_id] || 0;
       }
+      const allTools = tools ?? [];
+      const peer: Record<string, { lifespans: number[]; uses: number[] }> = {};
+      for (const t of allTools) {
+        if (t.status === "finished" && t.finished_at) {
+          const days = Math.max(
+            1,
+            Math.round(
+              (new Date(t.finished_at).getTime() - new Date(t.purchased_at).getTime()) /
+                86_400_000,
+            ),
+          );
+          const u = useMap[t.id]?.uses || 0;
+          const k = t.name.toLowerCase();
+          peer[k] = peer[k] || { lifespans: [], uses: [] };
+          peer[k].lifespans.push(days);
+          peer[k].uses.push(u);
+        }
+      }
+      const avg = (arr: number[]) =>
+        arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+
       setStats(
-        (tools ?? []).map((t: any) => {
+        allTools.map((t: any) => {
           const u = useMap[t.id] || { uses: 0, revenue: 0 };
-          let lifespanDays: number | null = null;
-          if (t.finished_at) {
-            lifespanDays = Math.round(
-              (new Date(t.finished_at).getTime() -
+          const daysInUse = Math.max(
+            1,
+            Math.round(
+              ((t.finished_at ? new Date(t.finished_at).getTime() : Date.now()) -
                 new Date(t.purchased_at).getTime()) /
                 86_400_000,
-            );
+            ),
+          );
+          const lifespanDays = t.finished_at ? daysInUse : null;
+          const usesPerDay = u.uses / daysInUse;
+          const k = t.name.toLowerCase();
+          const avgPeerLifespanDays = peer[k] ? avg(peer[k].lifespans) : null;
+          const avgPeerUses = peer[k] ? avg(peer[k].uses) : null;
+          let projectedDaysLeft: number | null = null;
+          let projectedUsesLeft: number | null = null;
+          if (t.status === "in_use" && avgPeerLifespanDays != null) {
+            projectedDaysLeft = Math.max(0, Math.round(avgPeerLifespanDays - daysInUse));
           }
-          return { id: t.id, name: t.name, ...u, lifespanDays, status: t.status };
+          if (t.status === "in_use" && avgPeerUses != null) {
+            projectedUsesLeft = Math.max(0, Math.round(avgPeerUses - u.uses));
+          }
+          return {
+            id: t.id,
+            name: t.name,
+            ...u,
+            lifespanDays,
+            daysInUse,
+            status: t.status,
+            usesPerDay: Math.round(usesPerDay * 10) / 10,
+            avgPeerLifespanDays:
+              avgPeerLifespanDays != null ? Math.round(avgPeerLifespanDays) : null,
+            avgPeerUses: avgPeerUses != null ? Math.round(avgPeerUses) : null,
+            projectedDaysLeft,
+            projectedUsesLeft,
+          };
         }),
       );
     })();
@@ -566,15 +619,42 @@ function ToolStats() {
         <div key={t.id} className="p-3 rounded-lg border bg-card">
           <div className="flex items-center justify-between">
             <p className="font-medium">{t.name}</p>
-            <p className="text-xs text-muted-foreground">{t.status}</p>
+            <p className="text-xs text-muted-foreground capitalize">
+              {t.status.replace("_", " ")}
+            </p>
           </div>
-          <div className="grid grid-cols-3 text-xs text-muted-foreground mt-1">
+          <div className="grid grid-cols-2 text-xs text-muted-foreground mt-1 gap-1">
             <span>Uses: {t.uses}</span>
             <span>Revenue: {fmtMoney(t.revenue)}</span>
             <span>
-              Lasted: {t.lifespanDays != null ? `${t.lifespanDays}d` : "—"}
+              {t.lifespanDays != null
+                ? `Lasted ${t.lifespanDays}d`
+                : `In use ${t.daysInUse}d`}
             </span>
+            <span>~{t.usesPerDay}/day</span>
+            {t.avgPeerLifespanDays != null && (
+              <span>Avg life: {t.avgPeerLifespanDays}d</span>
+            )}
+            {t.avgPeerUses != null && <span>Avg uses: {t.avgPeerUses}</span>}
           </div>
+          {t.status === "in_use" &&
+            (t.projectedDaysLeft != null || t.projectedUsesLeft != null) && (
+              <div className="mt-2 p-2 rounded bg-accent text-xs">
+                <p className="font-medium">Projection</p>
+                {t.projectedDaysLeft != null && (
+                  <p>~ {t.projectedDaysLeft} day(s) left before expected end</p>
+                )}
+                {t.projectedUsesLeft != null && (
+                  <p>~ {t.projectedUsesLeft} more service(s) before it likely finishes</p>
+                )}
+              </div>
+            )}
+          {t.status === "in_use" && t.avgPeerLifespanDays == null && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              No finished history yet — projection appears once a tool of this name is
+              marked finished.
+            </p>
+          )}
         </div>
       ))}
       {stats.length === 0 && (
