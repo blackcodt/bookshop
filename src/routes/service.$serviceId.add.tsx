@@ -4,7 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { RoleGate } from "@/components/RoleGate";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnline } from "@/hooks/useOnline";
-import { supabase } from "@/integrations/supabase/client";
+import { useSupabaseClient } from "@/lib/supabase-browser";
 import {
   Card,
 } from "@/components/ui/card";
@@ -61,6 +61,7 @@ function AddRecord() {
   const { user } = useAuth();
   const online = useOnline();
   const router = useRouter();
+  const supabase = useSupabaseClient();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -102,6 +103,7 @@ function AddRecord() {
   }, [user]);
 
   useEffect(() => {
+    if (!supabase) return;
     supabase
       .from("profiles")
       .select("id,display_name")
@@ -143,7 +145,7 @@ function AddRecord() {
           cacheSet("commission", data.value);
         }
       });
-  }, []);
+  }, [supabase]);
 
   const filteredStyles = useMemo(
     () => styles.filter((s) => !s.service_id || s.service_id === serviceId),
@@ -181,7 +183,7 @@ function AddRecord() {
       payload.created_at = backdate.toISOString();
     }
 
-    if (!online || user.offline) {
+    if (!online || user.offline || !supabase) {
       queuePush({
         id: clientUuid,
         kind: "insert_record",
