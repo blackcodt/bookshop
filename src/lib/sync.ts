@@ -1,8 +1,9 @@
-import { supabase } from "@/integrations/supabase/client";
 import { queueGetAll, queueRemove, type QueuedMutation } from "@/lib/offline-cache";
+import { getSupabase } from "@/lib/supabase-browser";
 
 async function applyOne(m: QueuedMutation): Promise<boolean> {
   try {
+    const supabase = await getSupabase();
     if (m.kind === "insert_record") {
       const { data, error } = await supabase
         .from("records")
