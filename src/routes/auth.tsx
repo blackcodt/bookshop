@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabase-browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,9 +33,8 @@ function Auth() {
       setHasAdmin(true);
       return;
     }
-    supabase
-      .rpc("has_any_admin")
-      .then(({ data, error }) => {
+    getSupabase().then((supabase) => {
+      supabase.rpc("has_any_admin").then(({ data, error }) => {
         if (error) {
           setHasAdmin(true);
           return;
@@ -47,16 +46,20 @@ function Auth() {
           setPassword("09032125761");
         }
       });
+    });
   }, [online]);
 
   useEffect(() => {
     if (!online) return;
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) router.navigate({ to: "/loading" });
+    getSupabase().then((supabase) => {
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session) router.navigate({ to: "/loading" });
+      });
     });
   }, [online, router]);
 
   async function fetchRoleAndDisplayName(userId: string, fallbackEmail: string) {
+    const supabase = await getSupabase();
     const [{ data: profile }, { data: roles }] = await Promise.all([
       supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId),
@@ -78,6 +81,7 @@ function Auth() {
     setError(null);
     setLoading(true);
     try {
+      const supabase = online ? await getSupabase() : null;
       if (!online) {
         const c = await verifyOfflineCredential(email, password);
         if (!c) {
@@ -204,7 +208,7 @@ function Auth() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading || (online && hasAdmin === null)} className="w-full">
           {loading
             ? "Please wait…"
             : mode === "bootstrap"
