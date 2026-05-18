@@ -19,16 +19,24 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   const loadFromSupabase = useCallback(async (session: any) => {
-    const supabase = await getSupabase();
     if (!session?.user) {
       setUser(null);
       return;
     }
     const uid = session.user.id;
-    const [{ data: profile }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("display_name").eq("id", uid).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", uid),
-    ]);
+    let profile: any = null;
+    let roles: any[] | null = null;
+    try {
+      const supabase = await getSupabase();
+      const results = await Promise.all([
+        supabase.from("profiles").select("display_name").eq("id", uid).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", uid),
+      ]);
+      profile = results[0].data;
+      roles = results[1].data;
+    } catch {
+      roles = [];
+    }
     const roleSet = new Set((roles ?? []).map((r: any) => r.role));
     const role: "admin" | "management" | "staff" = roleSet.has("admin")
       ? "admin"
@@ -76,6 +84,12 @@ export function useAuth() {
           setLoading(false);
         }
       });
+    }).catch(() => {
+      if (!mounted) return;
+      const off = getOfflineSession();
+      if (off) setUser({ ...off, offline: true });
+      else setUser(null);
+      setLoading(false);
     });
     return () => {
       mounted = false;
