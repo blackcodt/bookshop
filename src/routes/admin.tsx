@@ -454,17 +454,20 @@ function Styles() {
 
 // ===================== Tools =====================
 function ToolsTab({ isAdmin }: { isAdmin: boolean }) {
+  const supabase = useSupabaseClient();
   const [tools, setTools] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [cost, setCost] = useState("");
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("tools").select("*").order("created_at", { ascending: false });
     setTools(data || []);
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
   async function add() {
+    if (!supabase) return;
     const c = parseInt(cost || "0", 10);
     const { error } = await supabase
       .from("tools")
@@ -481,6 +484,7 @@ function ToolsTab({ isAdmin }: { isAdmin: boolean }) {
     load();
   }
   async function finish(id: string) {
+    if (!supabase) return;
     await supabase
       .from("tools")
       .update({ status: "finished", finished_at: new Date().toISOString() })
