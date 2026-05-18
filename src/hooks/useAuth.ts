@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabase-browser";
 import {
   getOfflineSession,
   setOfflineSession,
@@ -19,6 +19,7 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   const loadFromSupabase = useCallback(async (session: any) => {
+    const supabase = await getSupabase();
     if (!session?.user) {
       setUser(null);
       return;
@@ -45,39 +46,45 @@ export function useAuth() {
 
   useEffect(() => {
     let mounted = true;
-    // Listener first
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    let unsubscribe: (() => void) | undefined;
+
+    getSupabase().then((supabase) => {
       if (!mounted) return;
-      if (session) {
-        setOfflineSession(null);
-        loadFromSupabase(session);
-      } else {
-        const off = getOfflineSession();
-        if (off) {
-          setUser({ ...off, offline: true });
+      const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!mounted) return;
+        if (session) {
+          setOfflineSession(null);
+          loadFromSupabase(session);
         } else {
-          setUser(null);
+          const off = getOfflineSession();
+          if (off) {
+            setUser({ ...off, offline: true });
+          } else {
+            setUser(null);
+          }
         }
-      }
-    });
-    // Then current
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      if (data.session) {
-        loadFromSupabase(data.session).finally(() => setLoading(false));
-      } else {
-        const off = getOfflineSession();
-        if (off) setUser({ ...off, offline: true });
-        setLoading(false);
-      }
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
+
+      supabase.auth.getSession().then(({ data }) => {
+        if (!mounted) return;
+        if (data.session) {
+          loadFromSupabase(data.session).finally(() => setLoading(false));
+        } else {
+          const off = getOfflineSession();
+          if (off) setUser({ ...off, offline: true });
+          setLoading(false);
+        }
+      });
     });
     return () => {
       mounted = false;
-      sub.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [loadFromSupabase]);
 
   const signOut = useCallback(async () => {
+    const supabase = await getSupabase();
     await supabase.auth.signOut();
     setOfflineSession(null);
     setUser(null);
