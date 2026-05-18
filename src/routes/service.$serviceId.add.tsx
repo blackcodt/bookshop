@@ -24,6 +24,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { calcCommission } from "@/lib/commission";
 import { cacheGet, cacheSet, queuePush } from "@/lib/offline-cache";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
 import { flushQueue } from "@/lib/sync";
 
 export const Route = createFileRoute("/service/$serviceId/add")({
@@ -60,20 +64,26 @@ function AddRecord() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const [staffList, setStaffList] = useState<Staff[]>(
-    () => cacheGet<Staff[]>("staff") || [],
-  );
-  const [styles, setStyles] = useState<Style[]>(
-    () => cacheGet<Style[]>("styles") || [],
-  );
-  const [tools, setTools] = useState<Tool[]>(() => cacheGet<Tool[]>("tools") || []);
-  const [settings, setSettings] = useState<{ divisor: number; round_step: number }>(
-    () =>
-      cacheGet<{ divisor: number; round_step: number }>("commission") || {
-        divisor: 3,
-        round_step: 100,
-      },
-  );
+  const [staffList, setStaffList] = useState<Staff[]>([]);
+  const [styles, setStyles] = useState<Style[]>([]);
+  const [tools, setTools] = useState<Tool[]>([]);
+  const [settings, setSettings] = useState<{ divisor: number; round_step: number }>({
+    divisor: 3,
+    round_step: 100,
+  });
+  const [backdate, setBackdate] = useState<Date | undefined>(undefined);
+
+  // Hydrate from cache after mount (avoids SSR/hydration mismatch)
+  useEffect(() => {
+    const cs = cacheGet<Staff[]>("staff");
+    if (cs) setStaffList(cs);
+    const cy = cacheGet<Style[]>("styles");
+    if (cy) setStyles(cy);
+    const ct = cacheGet<Tool[]>("tools");
+    if (ct) setTools(ct);
+    const cc = cacheGet<{ divisor: number; round_step: number }>("commission");
+    if (cc) setSettings(cc);
+  }, []);
 
   const [staffId, setStaffId] = useState<string>("");
   const [customerType, setCustomerType] = useState<"child" | "juvenile" | "adult">(
@@ -167,6 +177,9 @@ function AddRecord() {
       style_id: styleId || null,
       commission,
     };
+    if (backdate && (user.role === "admin" || user.role === "management")) {
+      payload.created_at = backdate.toISOString();
+    }
 
     if (!online || user.offline) {
       queuePush({
@@ -370,6 +383,45 @@ function AddRecord() {
               ))}
             </div>
           </div>
+
+          {(user?.role === "admin" || user?.role === "management") && (
+            <div className="space-y-1.5">
+              <Label>Backdate (optional)</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-start font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {backdate ? format(backdate, "PPP") : "Today"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={backdate}
+                    onSelect={setBackdate}
+                    disabled={(d) => d > new Date()}
+                  />
+                </PopoverContent>
+              </Popover>
+              {backdate && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBackdate(undefined)}
+                >
+                  Clear (use today)
+                </Button>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Use this to import old book records.
+              </p>
+            </div>
+          )}
         </Card>
 
         <Button type="submit" disabled={submitting} className="w-full">
