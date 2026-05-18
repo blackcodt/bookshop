@@ -81,7 +81,6 @@ function Auth() {
     setError(null);
     setLoading(true);
     try {
-      const supabase = online ? await getSupabase() : null;
       if (!online) {
         const c = await verifyOfflineCredential(email, password);
         if (!c) {
@@ -99,6 +98,8 @@ function Auth() {
         router.navigate({ to: "/loading" });
         return;
       }
+
+      const supabase = await getSupabase();
 
       if (mode === "bootstrap") {
         const { data, error: e1 } = await supabase.auth.signUp({
