@@ -300,17 +300,20 @@ function Users() {
 
 // ===================== Services =====================
 function Services() {
+  const supabase = useSupabaseClient();
   const [list, setList] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("scissors");
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("services").select("*").order("name");
     setList(data || []);
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
   async function add() {
+    if (!supabase) return;
     const { error } = await supabase.from("services").insert({ name, icon });
     if (error) return toast.error(error.message);
     setName("");
