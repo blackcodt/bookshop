@@ -77,10 +77,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Skyline shop records — track services, commissions, tools and styles, even offline." },
       { name: "author", content: "Skyline" },
       { property: "og:title", content: "Skyline Records Book" },
-      { property: "og:description", content: "Track every service and commission for your shop, even offline." },
+      { property: "og:description", content: "Skyline shop records — track services, commissions, tools and styles, even offline." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Skyline Records Book" },
+      { name: "twitter:description", content: "Skyline shop records — track services, commissions, tools and styles, even offline." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/923eff17-65f4-4122-87f6-f29404270977" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/923eff17-65f4-4122-87f6-f29404270977" },
     ],
     links: [
       {
