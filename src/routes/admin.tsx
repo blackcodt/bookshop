@@ -373,12 +373,14 @@ function Services() {
 
 // ===================== Styles =====================
 function Styles() {
+  const supabase = useSupabaseClient();
   const [list, setList] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [serviceId, setServiceId] = useState<string>("");
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("styles").select("*").order("name");
     setList(data || []);
     const { data: s } = await supabase.from("services").select("id,name").order("name");
@@ -387,8 +389,9 @@ function Styles() {
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
   async function add() {
+    if (!supabase) return;
     const { error } = await supabase
       .from("styles")
       .insert({ name, default_price: parseInt(price || "0", 10), service_id: serviceId });
