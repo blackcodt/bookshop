@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useParams, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { RoleGate } from "@/components/RoleGate";
@@ -9,10 +9,22 @@ import { Plus, History } from "lucide-react";
 export const Route = createFileRoute("/service/$serviceId")({
   component: () => (
     <RoleGate allow={["admin", "management", "staff"]}>
-      <ServiceView />
+      <ServiceRoute />
     </RoleGate>
   ),
 });
+
+function ServiceRoute() {
+  const { serviceId } = useParams({ from: "/service/$serviceId" });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const serviceRoot = `/service/${serviceId}`;
+
+  if (pathname !== serviceRoot) {
+    return <Outlet />;
+  }
+
+  return <ServiceView />;
+}
 
 function ServiceView() {
   const { serviceId } = useParams({ from: "/service/$serviceId" });
