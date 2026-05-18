@@ -686,9 +686,11 @@ function ToolStats() {
 
 // ===================== Settings =====================
 function SettingsTab() {
+  const supabase = useSupabaseClient();
   const [divisor, setDivisor] = useState(3);
   const [step, setStep] = useState(100);
   useEffect(() => {
+    if (!supabase) return;
     supabase
       .from("settings")
       .select("value")
@@ -700,8 +702,9 @@ function SettingsTab() {
           setStep((data.value as any).round_step);
         }
       });
-  }, []);
+  }, [supabase]);
   async function save() {
+    if (!supabase) return;
     const { error } = await supabase
       .from("settings")
       .update({ value: { divisor, round_step: step }, updated_at: new Date().toISOString() })
