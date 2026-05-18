@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppShell } from "@/components/AppShell";
 import { RoleGate } from "@/components/RoleGate";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { useSupabaseClient } from "@/lib/supabase-browser";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,6 +91,7 @@ function Admin() {
 
 // ===================== Overview (shop totals) =====================
 function Overview() {
+  const supabase = useSupabaseClient();
   const [data, setData] = useState<{
     revenue: number;
     commissions: number;
@@ -99,6 +100,7 @@ function Overview() {
   }>({ revenue: 0, commissions: 0, net: 0, perStaff: [] });
 
   useEffect(() => {
+    if (!supabase) return;
     (async () => {
       const { data: rows } = await supabase
         .from("records")
@@ -123,7 +125,7 @@ function Overview() {
         perStaff: Object.values(agg).sort((a, b) => b.revenue - a.revenue),
       });
     })();
-  }, []);
+  }, [supabase]);
 
   return (
     <div className="space-y-4 pt-4">
