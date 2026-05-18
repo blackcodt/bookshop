@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { RoleGate } from "@/components/RoleGate";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { useSupabaseClient } from "@/lib/supabase-browser";
 import { cacheGet, cacheSet } from "@/lib/offline-cache";
 import { Scissors, Sparkles, Plus, Settings, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -38,6 +38,7 @@ function fmtMoney(n: number) {
 
 function DashboardInner() {
   const { user } = useAuth();
+  const supabase = useSupabaseClient();
   const [services, setServices] = useState<Service[]>(
     () => cacheGet<Service[]>("services") || [],
   );
@@ -47,6 +48,7 @@ function DashboardInner() {
   const [totalCom, setTotalCom] = useState(0);
 
   useEffect(() => {
+    if (!supabase) return;
     supabase
       .from("services")
       .select("id,name,icon")
@@ -58,10 +60,10 @@ function DashboardInner() {
           cacheSet("services", data);
         }
       });
-  }, []);
+  }, [supabase]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !supabase) return;
     // Recent: role-aware
     let q = supabase
       .from("records")
@@ -114,7 +116,7 @@ function DashboardInner() {
         setYesterdayCom(y);
         setTotalCom(all);
       });
-  }, [user]);
+  }, [user, supabase]);
 
   return (
     <AppShell title="Dashboard">

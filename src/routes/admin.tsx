@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppShell } from "@/components/AppShell";
 import { RoleGate } from "@/components/RoleGate";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { useSupabaseClient } from "@/lib/supabase-browser";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,6 +91,7 @@ function Admin() {
 
 // ===================== Overview (shop totals) =====================
 function Overview() {
+  const supabase = useSupabaseClient();
   const [data, setData] = useState<{
     revenue: number;
     commissions: number;
@@ -99,6 +100,7 @@ function Overview() {
   }>({ revenue: 0, commissions: 0, net: 0, perStaff: [] });
 
   useEffect(() => {
+    if (!supabase) return;
     (async () => {
       const { data: rows } = await supabase
         .from("records")
@@ -123,7 +125,7 @@ function Overview() {
         perStaff: Object.values(agg).sort((a, b) => b.revenue - a.revenue),
       });
     })();
-  }, []);
+  }, [supabase]);
 
   return (
     <div className="space-y-4 pt-4">
@@ -167,6 +169,7 @@ function Overview() {
 
 // ===================== Users =====================
 function Users() {
+  const supabase = useSupabaseClient();
   const [users, setUsers] = useState<Array<{ id: string; name: string; role: string }>>(
     [],
   );
@@ -177,6 +180,7 @@ function Users() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
+    if (!supabase) return;
     const { data: profs } = await supabase.from("profiles").select("id,display_name");
     const { data: roles } = await supabase.from("user_roles").select("user_id,role");
     const map: Record<string, string[]> = {};
@@ -195,9 +199,10 @@ function Users() {
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
 
   async function create() {
+    if (!supabase) return;
     setBusy(true);
     try {
       // Create user via signup (trigger creates profile + default staff role)
@@ -295,17 +300,20 @@ function Users() {
 
 // ===================== Services =====================
 function Services() {
+  const supabase = useSupabaseClient();
   const [list, setList] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("scissors");
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("services").select("*").order("name");
     setList(data || []);
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
   async function add() {
+    if (!supabase) return;
     const { error } = await supabase.from("services").insert({ name, icon });
     if (error) return toast.error(error.message);
     setName("");
@@ -346,6 +354,7 @@ function Services() {
               size="sm"
               variant="ghost"
               onClick={async () => {
+                if (!supabase) return;
                 await supabase
                   .from("services")
                   .update({ active: !s.active })
@@ -364,12 +373,14 @@ function Services() {
 
 // ===================== Styles =====================
 function Styles() {
+  const supabase = useSupabaseClient();
   const [list, setList] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [serviceId, setServiceId] = useState<string>("");
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("styles").select("*").order("name");
     setList(data || []);
     const { data: s } = await supabase.from("services").select("id,name").order("name");
@@ -378,8 +389,9 @@ function Styles() {
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
   async function add() {
+    if (!supabase) return;
     const { error } = await supabase
       .from("styles")
       .insert({ name, default_price: parseInt(price || "0", 10), service_id: serviceId });
@@ -442,17 +454,20 @@ function Styles() {
 
 // ===================== Tools =====================
 function ToolsTab({ isAdmin }: { isAdmin: boolean }) {
+  const supabase = useSupabaseClient();
   const [tools, setTools] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [cost, setCost] = useState("");
   async function load() {
+    if (!supabase) return;
     const { data } = await supabase.from("tools").select("*").order("created_at", { ascending: false });
     setTools(data || []);
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
   async function add() {
+    if (!supabase) return;
     const c = parseInt(cost || "0", 10);
     const { error } = await supabase
       .from("tools")
@@ -469,6 +484,7 @@ function ToolsTab({ isAdmin }: { isAdmin: boolean }) {
     load();
   }
   async function finish(id: string) {
+    if (!supabase) return;
     await supabase
       .from("tools")
       .update({ status: "finished", finished_at: new Date().toISOString() })
@@ -522,6 +538,7 @@ function ToolsTab({ isAdmin }: { isAdmin: boolean }) {
 
 // ===================== Tool stats =====================
 function ToolStats() {
+  const supabase = useSupabaseClient();
   const [stats, setStats] = useState<
     Array<{
       id: string;
@@ -539,11 +556,12 @@ function ToolStats() {
     }>
   >([]);
   useEffect(() => {
+    if (!supabase) return;
     (async () => {
       const { data: tools } = await supabase.from("tools").select("*");
       const { data: rt } = await supabase.from("record_tools").select("tool_id,record_id");
       const { data: recs } = await supabase.from("records").select("id,price");
-      const recMap = Object.fromEntries((recs ?? []).map((r) => [r.id, r.price]));
+      const recMap = Object.fromEntries((recs ?? []).map((r: any) => [r.id, r.price]));
       const useMap: Record<string, { uses: number; revenue: number }> = {};
       for (const row of rt ?? []) {
         const m = (useMap[row.tool_id] = useMap[row.tool_id] || { uses: 0, revenue: 0 });
@@ -612,7 +630,7 @@ function ToolStats() {
         }),
       );
     })();
-  }, []);
+  }, [supabase]);
   return (
     <div className="space-y-2 pt-4">
       {stats.map((t) => (
@@ -668,9 +686,11 @@ function ToolStats() {
 
 // ===================== Settings =====================
 function SettingsTab() {
+  const supabase = useSupabaseClient();
   const [divisor, setDivisor] = useState(3);
   const [step, setStep] = useState(100);
   useEffect(() => {
+    if (!supabase) return;
     supabase
       .from("settings")
       .select("value")
@@ -682,8 +702,9 @@ function SettingsTab() {
           setStep((data.value as any).round_step);
         }
       });
-  }, []);
+  }, [supabase]);
   async function save() {
+    if (!supabase) return;
     const { error } = await supabase
       .from("settings")
       .update({ value: { divisor, round_step: step }, updated_at: new Date().toISOString() })

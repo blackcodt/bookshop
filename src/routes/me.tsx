@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { RoleGate } from "@/components/RoleGate";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { useSupabaseClient } from "@/lib/supabase-browser";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -33,13 +33,14 @@ interface Row {
 
 function Me() {
   const { user } = useAuth();
+  const supabase = useSupabaseClient();
   const [rows, setRows] = useState<Row[]>([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !supabase) return;
     supabase
       .from("records")
       .select(
@@ -48,7 +49,7 @@ function Me() {
       .eq("staff_id", user.userId)
       .order("created_at", { ascending: false })
       .then(({ data }) => data && setRows(data as any));
-  }, [user]);
+  }, [user, supabase]);
 
   const stats = useMemo(() => {
     const now = new Date();

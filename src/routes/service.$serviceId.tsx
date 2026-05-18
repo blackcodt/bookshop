@@ -1,30 +1,44 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useParams, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { RoleGate } from "@/components/RoleGate";
-import { supabase } from "@/integrations/supabase/client";
+import { useSupabaseClient } from "@/lib/supabase-browser";
 import { Card } from "@/components/ui/card";
 import { Plus, History } from "lucide-react";
 
 export const Route = createFileRoute("/service/$serviceId")({
   component: () => (
     <RoleGate allow={["admin", "management", "staff"]}>
-      <ServiceView />
+      <ServiceRoute />
     </RoleGate>
   ),
 });
 
+function ServiceRoute() {
+  const { serviceId } = useParams({ from: "/service/$serviceId" });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const serviceRoot = `/service/${serviceId}`;
+
+  if (pathname !== serviceRoot) {
+    return <Outlet />;
+  }
+
+  return <ServiceView />;
+}
+
 function ServiceView() {
   const { serviceId } = useParams({ from: "/service/$serviceId" });
+  const supabase = useSupabaseClient();
   const [name, setName] = useState<string>("Service");
   useEffect(() => {
+    if (!supabase) return;
     supabase
       .from("services")
       .select("name")
       .eq("id", serviceId)
       .maybeSingle()
       .then(({ data }) => data && setName(data.name));
-  }, [serviceId]);
+  }, [serviceId, supabase]);
 
   return (
     <AppShell title={name} back="/dashboard">

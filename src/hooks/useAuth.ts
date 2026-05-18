@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabase-browser";
 import {
   getOfflineSession,
   setOfflineSession,
@@ -24,10 +24,19 @@ export function useAuth() {
       return;
     }
     const uid = session.user.id;
-    const [{ data: profile }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("display_name").eq("id", uid).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", uid),
-    ]);
+    let profile: any = null;
+    let roles: any[] | null = null;
+    try {
+      const supabase = await getSupabase();
+      const results = await Promise.all([
+        supabase.from("profiles").select("display_name").eq("id", uid).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", uid),
+      ]);
+      profile = results[0].data;
+      roles = results[1].data;
+    } catch {
+      roles = [];
+    }
     const roleSet = new Set((roles ?? []).map((r: any) => r.role));
     const role: "admin" | "management" | "staff" = roleSet.has("admin")
       ? "admin"
@@ -45,39 +54,51 @@ export function useAuth() {
 
   useEffect(() => {
     let mounted = true;
-    // Listener first
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    let unsubscribe: (() => void) | undefined;
+
+    getSupabase().then((supabase) => {
       if (!mounted) return;
-      if (session) {
-        setOfflineSession(null);
-        loadFromSupabase(session);
-      } else {
-        const off = getOfflineSession();
-        if (off) {
-          setUser({ ...off, offline: true });
+      const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!mounted) return;
+        if (session) {
+          setOfflineSession(null);
+          loadFromSupabase(session);
         } else {
-          setUser(null);
+          const off = getOfflineSession();
+          if (off) {
+            setUser({ ...off, offline: true });
+          } else {
+            setUser(null);
+          }
         }
-      }
-    });
-    // Then current
-    supabase.auth.getSession().then(({ data }) => {
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
+
+      supabase.auth.getSession().then(({ data }) => {
+        if (!mounted) return;
+        if (data.session) {
+          loadFromSupabase(data.session).finally(() => setLoading(false));
+        } else {
+          const off = getOfflineSession();
+          if (off) setUser({ ...off, offline: true });
+          setLoading(false);
+        }
+      });
+    }).catch(() => {
       if (!mounted) return;
-      if (data.session) {
-        loadFromSupabase(data.session).finally(() => setLoading(false));
-      } else {
-        const off = getOfflineSession();
-        if (off) setUser({ ...off, offline: true });
-        setLoading(false);
-      }
+      const off = getOfflineSession();
+      if (off) setUser({ ...off, offline: true });
+      else setUser(null);
+      setLoading(false);
     });
     return () => {
       mounted = false;
-      sub.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [loadFromSupabase]);
 
   const signOut = useCallback(async () => {
+    const supabase = await getSupabase();
     await supabase.auth.signOut();
     setOfflineSession(null);
     setUser(null);
