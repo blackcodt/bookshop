@@ -169,6 +169,7 @@ function Overview() {
 
 // ===================== Users =====================
 function Users() {
+  const supabase = useSupabaseClient();
   const [users, setUsers] = useState<Array<{ id: string; name: string; role: string }>>(
     [],
   );
@@ -179,6 +180,7 @@ function Users() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
+    if (!supabase) return;
     const { data: profs } = await supabase.from("profiles").select("id,display_name");
     const { data: roles } = await supabase.from("user_roles").select("user_id,role");
     const map: Record<string, string[]> = {};
@@ -197,9 +199,10 @@ function Users() {
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [supabase]);
 
   async function create() {
+    if (!supabase) return;
     setBusy(true);
     try {
       // Create user via signup (trigger creates profile + default staff role)
