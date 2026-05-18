@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { calcCommission } from "@/lib/commission";
 
 const search = z.object({
   tab: z.enum(["overview", "users", "services", "styles", "tools", "stats", "settings"]).optional(),
@@ -610,6 +611,10 @@ function SettingsTab() {
     if (error) return toast.error(error.message);
     toast.success("Saved");
   }
+  const [testPrice, setTestPrice] = useState("");
+  const testNum = parseInt(testPrice || "0", 10);
+  const testCommission = calcCommission(testNum, divisor, step);
+  const presetPrices = [200, 300, 500, 800, 1000, 1500];
   return (
     <div className="space-y-4 pt-4">
       <Card className="p-4 space-y-3">
@@ -636,6 +641,54 @@ function SettingsTab() {
           </div>
         </div>
         <Button onClick={save}>Save</Button>
+      </Card>
+
+      <Card className="p-4 space-y-3">
+        <h3 className="font-semibold">Preview</h3>
+        <p className="text-xs text-muted-foreground">
+          Test how a price translates to commission with the values above (saved or not).
+        </p>
+        <div>
+          <Label htmlFor="test-price">Price (₦)</Label>
+          <Input
+            id="test-price"
+            type="number"
+            placeholder="e.g. 500"
+            value={testPrice}
+            onChange={(e) => setTestPrice(e.target.value)}
+          />
+        </div>
+        {testNum > 0 && (
+          <div className="rounded-lg bg-accent p-3 text-sm">
+            <p>
+              Price: <span className="font-semibold">{fmtMoney(testNum)}</span>
+            </p>
+            <p>
+              Staff commission:{" "}
+              <span className="font-semibold text-emerald-600">
+                {fmtMoney(testCommission)}
+              </span>
+            </p>
+            <p>
+              Shop keeps:{" "}
+              <span className="font-semibold">{fmtMoney(testNum - testCommission)}</span>
+            </p>
+          </div>
+        )}
+        <div>
+          <p className="text-xs text-muted-foreground mb-1">Quick test prices</p>
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            {presetPrices.map((p) => {
+              const c = calcCommission(p, divisor, step);
+              return (
+                <div key={p} className="rounded border p-2">
+                  <p className="font-medium">{fmtMoney(p)}</p>
+                  <p className="text-emerald-600">+{fmtMoney(c)}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </Card>
     </div>
   );
