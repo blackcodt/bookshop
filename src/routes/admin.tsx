@@ -538,6 +538,7 @@ function ToolsTab({ isAdmin }: { isAdmin: boolean }) {
 
 // ===================== Tool stats =====================
 function ToolStats() {
+  const supabase = useSupabaseClient();
   const [stats, setStats] = useState<
     Array<{
       id: string;
@@ -555,11 +556,12 @@ function ToolStats() {
     }>
   >([]);
   useEffect(() => {
+    if (!supabase) return;
     (async () => {
       const { data: tools } = await supabase.from("tools").select("*");
       const { data: rt } = await supabase.from("record_tools").select("tool_id,record_id");
       const { data: recs } = await supabase.from("records").select("id,price");
-      const recMap = Object.fromEntries((recs ?? []).map((r) => [r.id, r.price]));
+      const recMap = Object.fromEntries((recs ?? []).map((r: any) => [r.id, r.price]));
       const useMap: Record<string, { uses: number; revenue: number }> = {};
       for (const row of rt ?? []) {
         const m = (useMap[row.tool_id] = useMap[row.tool_id] || { uses: 0, revenue: 0 });
@@ -628,7 +630,7 @@ function ToolStats() {
         }),
       );
     })();
-  }, []);
+  }, [supabase]);
   return (
     <div className="space-y-2 pt-4">
       {stats.map((t) => (
