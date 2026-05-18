@@ -383,6 +383,45 @@ function AddRecord() {
               ))}
             </div>
           </div>
+
+          {(user?.role === "admin" || user?.role === "management") && (
+            <div className="space-y-1.5">
+              <Label>Backdate (optional)</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-start font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {backdate ? format(backdate, "PPP") : "Today"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={backdate}
+                    onSelect={setBackdate}
+                    disabled={(d) => d > new Date()}
+                  />
+                </PopoverContent>
+              </Popover>
+              {backdate && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBackdate(undefined)}
+                >
+                  Clear (use today)
+                </Button>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Use this to import old book records.
+              </p>
+            </div>
+          )}
         </Card>
 
         <Button type="submit" disabled={submitting} className="w-full">
