@@ -19,6 +19,7 @@ export function AppShell({
 }) {
   const { user, signOut } = useAuth();
   const online = useOnline();
+  const { branding } = useBranding();
   const router = useRouter();
   const [pending, setPending] = useState(0);
 
