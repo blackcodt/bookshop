@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { markFirstRunDone } from "@/lib/offline-cache";
 import { Scissors, Users, ShieldCheck, ChevronRight } from "lucide-react";
+import { useBranding } from "@/hooks/useBranding";
 
 export const Route = createFileRoute("/intro")({
   component: Intro,
