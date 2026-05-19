@@ -175,6 +175,9 @@ export type Database = {
           active: boolean
           created_at: string
           default_price: number
+          default_price_adult: number
+          default_price_child: number
+          default_price_juvenile: number
           id: string
           name: string
           service_id: string | null
@@ -183,6 +186,9 @@ export type Database = {
           active?: boolean
           created_at?: string
           default_price?: number
+          default_price_adult?: number
+          default_price_child?: number
+          default_price_juvenile?: number
           id?: string
           name: string
           service_id?: string | null
@@ -191,6 +197,9 @@ export type Database = {
           active?: boolean
           created_at?: string
           default_price?: number
+          default_price_adult?: number
+          default_price_child?: number
+          default_price_juvenile?: number
           id?: string
           name?: string
           service_id?: string | null
