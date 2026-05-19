@@ -181,11 +181,6 @@ function AddRecord() {
       toast.error(`Min price for ${customerType} is ₦${minPrice}`);
       return;
     }
-    if (!user) return;
-    if (!priceNum || priceNum < minPrice) {
-      toast.error(`Min price for ${customerType} is ₦${minPrice}`);
-      return;
-    }
     setSubmitting(true);
 
     const clientUuid = crypto.randomUUID();
