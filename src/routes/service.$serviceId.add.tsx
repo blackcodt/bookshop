@@ -159,8 +159,28 @@ function AddRecord() {
   const minPrice = PRICE_MIN[customerType];
   const commission = calcCommission(priceNum, settings.divisor, settings.round_step);
 
+  // Auto-fill price from the selected style's per-customer-type default
+  useEffect(() => {
+    if (!styleId) return;
+    const s = styles.find((x) => x.id === styleId);
+    if (!s) return;
+    const def =
+      customerType === "child"
+        ? s.default_price_child
+        : customerType === "juvenile"
+          ? s.default_price_juvenile
+          : s.default_price_adult;
+    const fallback = def || s.default_price || 0;
+    if (fallback) setPrice(String(fallback));
+  }, [styleId, customerType, styles]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!user) return;
+    if (!priceNum || priceNum < minPrice) {
+      toast.error(`Min price for ${customerType} is ₦${minPrice}`);
+      return;
+    }
     if (!user) return;
     if (!priceNum || priceNum < minPrice) {
       toast.error(`Min price for ${customerType} is ₦${minPrice}`);
