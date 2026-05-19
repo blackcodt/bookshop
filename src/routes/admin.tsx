@@ -21,7 +21,9 @@ import { toast } from "sonner";
 import { calcCommission } from "@/lib/commission";
 
 const search = z.object({
-  tab: z.enum(["overview", "users", "services", "styles", "tools", "stats", "settings"]).optional(),
+  tab: z
+    .enum(["overview", "users", "services", "styles", "tools", "stats", "settings", "appearance"])
+    .optional(),
 });
 
 export const Route = createFileRoute("/admin")({
