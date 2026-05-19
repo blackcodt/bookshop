@@ -37,7 +37,7 @@ export function useBranding() {
             cacheSet("branding", b);
           }
           if (row.key === "intro_slides" && Array.isArray(row.value)) {
-            setSlides(row.value as IntroSlide[]);
+            setSlides(row.value as unknown as IntroSlide[]);
             cacheSet("intro_slides", row.value);
           }
         }
