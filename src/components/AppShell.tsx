@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnline } from "@/hooks/useOnline";
+import { useBranding } from "@/hooks/useBranding";
 import { flushQueue } from "@/lib/sync";
 import { queueGetAll } from "@/lib/offline-cache";
 import { Button } from "@/components/ui/button";
