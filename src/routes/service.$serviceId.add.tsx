@@ -119,7 +119,7 @@ function AddRecord() {
       });
     supabase
       .from("styles")
-      .select("id,name,service_id,default_price")
+      .select("id,name,service_id,default_price,default_price_child,default_price_juvenile,default_price_adult")
       .eq("active", true)
       .then(({ data }) => {
         if (data) {
