@@ -836,3 +836,179 @@ function SettingsTab() {
     </div>
   );
 }
+
+// ===================== Appearance =====================
+function AppearanceTab() {
+  const supabase = useSupabaseClient();
+  const [appName, setAppName] = useState("Skyline");
+  const [iconUrl, setIconUrl] = useState<string | null>(null);
+  const [slides, setSlides] = useState<
+    Array<{ image_url: string | null; title: string; body: string }>
+  >([
+    { image_url: null, title: "", body: "" },
+    { image_url: null, title: "", body: "" },
+    { image_url: null, title: "", body: "" },
+  ]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase
+      .from("settings")
+      .select("key,value")
+      .in("key", ["branding", "intro_slides"])
+      .then(({ data }) => {
+        for (const row of data ?? []) {
+          if (row.key === "branding" && row.value) {
+            const v = row.value as any;
+            setAppName(v.app_name || "Skyline");
+            setIconUrl(v.app_icon_url || null);
+          }
+          if (row.key === "intro_slides" && Array.isArray(row.value)) {
+            const arr = row.value as any[];
+            setSlides([0, 1, 2].map((i) => arr[i] || { image_url: null, title: "", body: "" }));
+          }
+        }
+      });
+  }, [supabase]);
+
+  async function uploadFile(file: File, path: string): Promise<string | null> {
+    if (!supabase) return null;
+    const ext = file.name.split(".").pop() || "png";
+    const filename = `${path}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage
+      .from("app-assets")
+      .upload(filename, file, { upsert: true, contentType: file.type });
+    if (error) {
+      toast.error(error.message);
+      return null;
+    }
+    const { data } = supabase.storage.from("app-assets").getPublicUrl(filename);
+    return data.publicUrl;
+  }
+
+  async function onIconUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy("icon");
+    const url = await uploadFile(file, "icon");
+    if (url) setIconUrl(url);
+    setBusy(null);
+  }
+
+  async function onSlideUpload(i: number, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy("slide-" + i);
+    const url = await uploadFile(file, `slide-${i}`);
+    if (url) {
+      setSlides((s) => s.map((sl, idx) => (idx === i ? { ...sl, image_url: url } : sl)));
+    }
+    setBusy(null);
+  }
+
+  async function save() {
+    if (!supabase) return;
+    setBusy("save");
+    const b = await supabase
+      .from("settings")
+      .update({
+        value: { app_name: appName, app_icon_url: iconUrl },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("key", "branding");
+    const s = await supabase
+      .from("settings")
+      .update({ value: slides as any, updated_at: new Date().toISOString() })
+      .eq("key", "intro_slides");
+    setBusy(null);
+    if (b.error || s.error) {
+      toast.error((b.error || s.error)?.message || "Save failed");
+    } else {
+      toast.success("Appearance saved");
+    }
+  }
+
+  return (
+    <div className="space-y-4 pt-4">
+      <Card className="p-4 space-y-3">
+        <h3 className="font-semibold">App identity</h3>
+        <div>
+          <Label>App name</Label>
+          <Input value={appName} onChange={(e) => setAppName(e.target.value)} />
+        </div>
+        <div>
+          <Label>App icon</Label>
+          <div className="flex items-center gap-3 mt-1">
+            {iconUrl ? (
+              <img src={iconUrl} alt="" className="h-14 w-14 rounded-md object-cover border" />
+            ) : (
+              <div className="h-14 w-14 rounded-md bg-muted grid place-items-center text-xs text-muted-foreground">
+                None
+              </div>
+            )}
+            <Input
+              type="file"
+              accept="image/*"
+              onChange={onIconUpload}
+              disabled={busy === "icon"}
+            />
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-4 space-y-3">
+        <h3 className="font-semibold">Intro slides</h3>
+        <p className="text-xs text-muted-foreground">
+          Three slides shown the first time someone opens the app.
+        </p>
+        {slides.map((sl, i) => (
+          <div key={i} className="rounded-lg border p-3 space-y-2">
+            <p className="text-sm font-medium">Slide {i + 1}</p>
+            <div className="flex items-center gap-3">
+              {sl.image_url ? (
+                <img
+                  src={sl.image_url}
+                  alt=""
+                  className="h-20 w-20 rounded-md object-cover border"
+                />
+              ) : (
+                <div className="h-20 w-20 rounded-md bg-muted grid place-items-center text-[10px] text-muted-foreground">
+                  No image
+                </div>
+              )}
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(e) => onSlideUpload(i, e)}
+                disabled={busy === "slide-" + i}
+              />
+            </div>
+            <Input
+              placeholder="Slide title (optional)"
+              value={sl.title}
+              onChange={(e) =>
+                setSlides((s) =>
+                  s.map((x, idx) => (idx === i ? { ...x, title: e.target.value } : x)),
+                )
+              }
+            />
+            <Input
+              placeholder="Slide caption (optional)"
+              value={sl.body}
+              onChange={(e) =>
+                setSlides((s) =>
+                  s.map((x, idx) => (idx === i ? { ...x, body: e.target.value } : x)),
+                )
+              }
+            />
+          </div>
+        ))}
+      </Card>
+
+      <Button onClick={save} disabled={busy === "save"} className="w-full">
+        Save appearance
+      </Button>
+    </div>
+  );
+}
