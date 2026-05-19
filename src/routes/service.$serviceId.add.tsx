@@ -47,6 +47,9 @@ interface Style {
   name: string;
   service_id: string | null;
   default_price: number;
+  default_price_child?: number;
+  default_price_juvenile?: number;
+  default_price_adult?: number;
 }
 interface Tool {
   id: string;
