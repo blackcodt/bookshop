@@ -87,6 +87,11 @@ function Admin() {
             <SettingsTab />
           </TabsContent>
         )}
+        {isAdmin && (
+          <TabsContent value="appearance">
+            <AppearanceTab />
+          </TabsContent>
+        )}
       </Tabs>
     </AppShell>
   );
