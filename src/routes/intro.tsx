@@ -12,6 +12,7 @@ export const Route = createFileRoute("/intro")({
 function Intro() {
   const [step, setStep] = useState(0);
   const router = useRouter();
+  const { slides: customSlides, branding } = useBranding();
 
   const slides = [
     {
