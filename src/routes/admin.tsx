@@ -55,6 +55,7 @@ function Admin() {
           <TabsTrigger value="tools">Tools</TabsTrigger>
           <TabsTrigger value="stats">Tool stats</TabsTrigger>
           {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="appearance">Appearance</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview">
