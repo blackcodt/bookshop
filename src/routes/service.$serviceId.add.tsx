@@ -47,6 +47,9 @@ interface Style {
   name: string;
   service_id: string | null;
   default_price: number;
+  default_price_child?: number;
+  default_price_juvenile?: number;
+  default_price_adult?: number;
 }
 interface Tool {
   id: string;
@@ -116,7 +119,7 @@ function AddRecord() {
       });
     supabase
       .from("styles")
-      .select("id,name,service_id,default_price")
+      .select("id,name,service_id,default_price,default_price_child,default_price_juvenile,default_price_adult")
       .eq("active", true)
       .then(({ data }) => {
         if (data) {
@@ -155,6 +158,21 @@ function AddRecord() {
   const priceNum = parseInt(price || "0", 10);
   const minPrice = PRICE_MIN[customerType];
   const commission = calcCommission(priceNum, settings.divisor, settings.round_step);
+
+  // Auto-fill price from the selected style's per-customer-type default
+  useEffect(() => {
+    if (!styleId) return;
+    const s = styles.find((x) => x.id === styleId);
+    if (!s) return;
+    const def =
+      customerType === "child"
+        ? s.default_price_child
+        : customerType === "juvenile"
+          ? s.default_price_juvenile
+          : s.default_price_adult;
+    const fallback = def || s.default_price || 0;
+    if (fallback) setPrice(String(fallback));
+  }, [styleId, customerType, styles]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
