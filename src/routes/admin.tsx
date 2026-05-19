@@ -377,7 +377,9 @@ function Styles() {
   const [list, setList] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
+  const [priceChild, setPriceChild] = useState("");
+  const [priceJuvenile, setPriceJuvenile] = useState("");
+  const [priceAdult, setPriceAdult] = useState("");
   const [serviceId, setServiceId] = useState<string>("");
   async function load() {
     if (!supabase) return;
@@ -392,30 +394,63 @@ function Styles() {
   }, [supabase]);
   async function add() {
     if (!supabase) return;
+    const c = parseInt(priceChild || "0", 10);
+    const j = parseInt(priceJuvenile || "0", 10);
+    const a = parseInt(priceAdult || "0", 10);
     const { error } = await supabase
       .from("styles")
-      .insert({ name, default_price: parseInt(price || "0", 10), service_id: serviceId });
+      .insert({
+        name,
+        default_price: a || j || c || 0,
+        default_price_child: c,
+        default_price_juvenile: j,
+        default_price_adult: a,
+        service_id: serviceId,
+      });
     if (error) return toast.error(error.message);
     setName("");
-    setPrice("");
+    setPriceChild("");
+    setPriceJuvenile("");
+    setPriceAdult("");
     load();
   }
   return (
     <div className="space-y-4 pt-4">
       <Card className="p-4 space-y-2">
         <h3 className="font-semibold">Add style</h3>
-        <div className="grid grid-cols-2 gap-2">
-          <Input
-            placeholder="Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Input
-            type="number"
-            placeholder="Default price"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-          />
+        <Input
+          placeholder="Style name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <div className="grid grid-cols-3 gap-2">
+          <div>
+            <Label className="text-xs">Child ₦</Label>
+            <Input
+              type="number"
+              placeholder="100"
+              value={priceChild}
+              onChange={(e) => setPriceChild(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Juvenile ₦</Label>
+            <Input
+              type="number"
+              placeholder="200"
+              value={priceJuvenile}
+              onChange={(e) => setPriceJuvenile(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Adult ₦</Label>
+            <Input
+              type="number"
+              placeholder="300"
+              value={priceAdult}
+              onChange={(e) => setPriceAdult(e.target.value)}
+            />
+          </div>
         </div>
         <Select value={serviceId} onValueChange={setServiceId}>
           <SelectTrigger>
@@ -430,20 +465,19 @@ function Styles() {
           </SelectContent>
         </Select>
         <Button onClick={add} disabled={!name}>
-          Add
+          Add style
         </Button>
       </Card>
       <div className="space-y-2">
         {list.map((s) => (
           <div
             key={s.id}
-            className="flex items-center justify-between p-3 rounded-lg border bg-card"
+            className="p-3 rounded-lg border bg-card"
           >
-            <p>
-              {s.name}{" "}
-              <span className="text-xs text-muted-foreground">
-                ₦{s.default_price}
-              </span>
+            <p className="font-medium">{s.name}</p>
+            <p className="text-xs text-muted-foreground">
+              Child ₦{s.default_price_child ?? 0} · Juvenile ₦
+              {s.default_price_juvenile ?? 0} · Adult ₦{s.default_price_adult ?? 0}
             </p>
           </div>
         ))}
