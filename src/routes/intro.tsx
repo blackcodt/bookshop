@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { markFirstRunDone } from "@/lib/offline-cache";
 import { Scissors, Users, ShieldCheck, ChevronRight } from "lucide-react";
+import { useBranding } from "@/hooks/useBranding";
 
 export const Route = createFileRoute("/intro")({
   component: Intro,
@@ -11,25 +12,42 @@ export const Route = createFileRoute("/intro")({
 function Intro() {
   const [step, setStep] = useState(0);
   const router = useRouter();
+  const { slides: customSlides, branding } = useBranding();
 
-  const slides = [
+  const defaultSlides = [
     {
-      title: "Welcome to Skyline Records Book",
+      title: `Welcome to ${branding.app_name} Records Book`,
       body: (
         <div className="grid grid-cols-2 gap-3 w-full max-w-md">
-          <div className="aspect-square rounded-2xl bg-muted grid place-items-center text-muted-foreground text-xs">
-            Owner photo
-          </div>
-          <div className="aspect-square rounded-2xl bg-muted grid place-items-center text-muted-foreground text-xs">
-            Shop photo
-          </div>
+          {customSlides[0]?.image_url ? (
+            <img
+              src={customSlides[0].image_url}
+              alt="Owner"
+              className="aspect-square rounded-2xl object-cover col-span-2"
+            />
+          ) : (
+            <>
+              <div className="aspect-square rounded-2xl bg-muted grid place-items-center text-muted-foreground text-xs">
+                Owner photo
+              </div>
+              <div className="aspect-square rounded-2xl bg-muted grid place-items-center text-muted-foreground text-xs">
+                Shop photo
+              </div>
+            </>
+          )}
         </div>
       ),
       caption: "Run by Nasir Shehu Hicut — track every cut, every naira.",
     },
     {
       title: "What you can do",
-      body: (
+      body: customSlides[1]?.image_url ? (
+        <img
+          src={customSlides[1].image_url}
+          alt="Features"
+          className="rounded-2xl max-h-72 object-cover"
+        />
+      ) : (
         <ul className="space-y-3 text-left max-w-md w-full">
           <li className="flex gap-3 items-start">
             <Scissors className="h-5 w-5 mt-0.5 text-primary" />
@@ -49,7 +67,13 @@ function Intro() {
     },
     {
       title: "Who can access",
-      body: (
+      body: customSlides[2]?.image_url ? (
+        <img
+          src={customSlides[2].image_url}
+          alt="Access"
+          className="rounded-2xl max-h-72 object-cover"
+        />
+      ) : (
         <div className="space-y-3 w-full max-w-md text-left">
           <div className="rounded-xl border p-3">
             <div className="font-semibold">Admin</div>
@@ -74,6 +98,15 @@ function Intro() {
       caption: "Your admin will create your account.",
     },
   ];
+
+  const slides = defaultSlides.map((d, i) => {
+    const c = customSlides[i];
+    return {
+      title: c?.title || d.title,
+      body: d.body,
+      caption: c?.body || d.caption,
+    };
+  });
 
   const cur = slides[step];
   const last = step === slides.length - 1;

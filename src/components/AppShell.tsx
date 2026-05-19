@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnline } from "@/hooks/useOnline";
+import { useBranding } from "@/hooks/useBranding";
 import { flushQueue } from "@/lib/sync";
 import { queueGetAll } from "@/lib/offline-cache";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export function AppShell({
 }) {
   const { user, signOut } = useAuth();
   const online = useOnline();
+  const { branding } = useBranding();
   const router = useRouter();
   const [pending, setPending] = useState(0);
 
@@ -47,10 +49,18 @@ export function AppShell({
             </Link>
           ) : (
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-md bg-primary text-primary-foreground grid place-items-center font-bold">
-                S
-              </div>
-              <span className="font-semibold">Skyline</span>
+              {branding.app_icon_url ? (
+                <img
+                  src={branding.app_icon_url}
+                  alt={branding.app_name}
+                  className="h-8 w-8 rounded-md object-cover"
+                />
+              ) : (
+                <div className="h-8 w-8 rounded-md bg-primary text-primary-foreground grid place-items-center font-bold">
+                  {branding.app_name.charAt(0)}
+                </div>
+              )}
+              <span className="font-semibold">{branding.app_name}</span>
             </div>
           )}
           <div className="flex-1 text-center font-medium">{title}</div>
