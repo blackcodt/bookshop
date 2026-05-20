@@ -1022,3 +1022,248 @@ function AppearanceTab() {
     </div>
   );
 }
+
+// ===================== Theme =====================
+import { THEME_PRESETS, useTheme, type ThemePreset, type ThemeMode } from "@/hooks/useTheme";
+
+function ThemeTab() {
+  const supabase = useSupabaseClient();
+  const { theme, setTheme } = useTheme();
+  const [saving, setSaving] = useState(false);
+
+  async function save(next: { preset?: ThemePreset; mode?: ThemeMode }) {
+    const merged = { ...theme, ...next };
+    setTheme(merged);
+    if (!supabase) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("settings")
+      .upsert({ key: "theme", value: merged as any }, { onConflict: "key" });
+    setSaving(false);
+    if (error) toast.error(error.message);
+    else toast.success("Theme saved");
+  }
+
+  return (
+    <div className="space-y-4 pt-4">
+      <Card className="p-4 space-y-3">
+        <div>
+          <Label className="text-base">Color preset</Label>
+          <p className="text-xs text-muted-foreground">
+            Pick a palette — applies live across the app for everyone.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {(Object.keys(THEME_PRESETS) as ThemePreset[]).map((key) => {
+            const p = THEME_PRESETS[key];
+            const active = theme.preset === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => save({ preset: key })}
+                className={`rounded-lg border p-3 text-left transition ${
+                  active ? "border-primary ring-2 ring-primary" : "hover:bg-accent"
+                }`}
+              >
+                <div
+                  className="h-8 w-full rounded-md mb-2"
+                  style={{ background: p.swatch }}
+                />
+                <div className="text-sm font-medium">{p.label}</div>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card className="p-4 space-y-3">
+        <Label className="text-base">Mode</Label>
+        <div className="grid grid-cols-2 gap-2">
+          {(["light", "dark"] as ThemeMode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => save({ mode: m })}
+              className={`rounded-lg border px-3 py-3 text-sm capitalize ${
+                theme.mode === m
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover:bg-accent"
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+        {saving && <p className="text-xs text-muted-foreground">Saving…</p>}
+      </Card>
+    </div>
+  );
+}
+
+// ===================== Statements =====================
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon, FileDown } from "lucide-react";
+import { format, startOfMonth, endOfMonth } from "date-fns";
+import { generateStatementPdf } from "@/lib/statement-pdf";
+import { useBranding } from "@/hooks/useBranding";
+
+function StatementsTab() {
+  const supabase = useSupabaseClient();
+  const { branding } = useBranding();
+  const [from, setFrom] = useState<Date>(startOfMonth(new Date()));
+  const [to, setTo] = useState<Date>(endOfMonth(new Date()));
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{
+    revenue: number; commissions: number; count: number;
+  } | null>(null);
+
+  async function loadRecords() {
+    if (!supabase) return [];
+    const fromIso = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 0, 0, 0).toISOString();
+    const toIso = new Date(to.getFullYear(), to.getMonth(), to.getDate(), 23, 59, 59).toISOString();
+
+    const [{ data: rows, error }, { data: services }, { data: profiles }, { data: styles }] =
+      await Promise.all([
+        supabase.from("records")
+          .select("created_at,service_id,staff_id,customer_type,style_id,price,commission,paid,payment_method")
+          .gte("created_at", fromIso).lte("created_at", toIso)
+          .order("created_at", { ascending: true }),
+        supabase.from("services").select("id,name"),
+        supabase.from("profiles").select("id,display_name"),
+        supabase.from("styles").select("id,name"),
+      ]);
+    if (error) throw error;
+    const svcMap = new Map((services ?? []).map((s: any) => [s.id, s.name]));
+    const staffMap = new Map((profiles ?? []).map((p: any) => [p.id, p.display_name]));
+    const styleMap = new Map((styles ?? []).map((s: any) => [s.id, s.name]));
+    return (rows ?? []).map((r: any) => ({
+      created_at: r.created_at,
+      service: svcMap.get(r.service_id) || "—",
+      staff: staffMap.get(r.staff_id) || "—",
+      customer_type: r.customer_type,
+      style: r.style_id ? styleMap.get(r.style_id) || null : null,
+      price: r.price,
+      commission: r.commission,
+      paid: r.paid,
+      payment_method: r.payment_method,
+    }));
+  }
+
+  async function handlePreview() {
+    setBusy(true);
+    try {
+      const records = await loadRecords();
+      const revenue = records.reduce((s, r) => s + r.price, 0);
+      const commissions = records.reduce((s, r) => s + r.commission, 0);
+      setPreview({ revenue, commissions, count: records.length });
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally { setBusy(false); }
+  }
+
+  async function handlePrint() {
+    setBusy(true);
+    try {
+      const records = await loadRecords();
+      if (!records.length) {
+        toast.warning("No records in this period");
+        return;
+      }
+      generateStatementPdf({
+        shopName: branding.app_name || "Skyline",
+        from, to, records,
+      });
+      toast.success("PDF generated");
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally { setBusy(false); }
+  }
+
+  function quickRange(kind: "this_month" | "last_month" | "last_7" | "last_30") {
+    const now = new Date();
+    if (kind === "this_month") { setFrom(startOfMonth(now)); setTo(endOfMonth(now)); }
+    else if (kind === "last_month") {
+      const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      setFrom(startOfMonth(lm)); setTo(endOfMonth(lm));
+    } else if (kind === "last_7") {
+      const d = new Date(now); d.setDate(d.getDate() - 6);
+      setFrom(d); setTo(now);
+    } else {
+      const d = new Date(now); d.setDate(d.getDate() - 29);
+      setFrom(d); setTo(now);
+    }
+    setPreview(null);
+  }
+
+  return (
+    <div className="space-y-4 pt-4">
+      <Card className="p-4 space-y-4">
+        <div>
+          <Label className="text-base">Shop statement</Label>
+          <p className="text-xs text-muted-foreground">
+            Generate a printable PDF statement, like a bank statement.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => quickRange("this_month")}>This month</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => quickRange("last_month")}>Last month</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => quickRange("last_7")}>Last 7 days</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => quickRange("last_30")}>Last 30 days</Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label>From</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="outline" className="w-full justify-start font-normal">
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {format(from, "PPP")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={from} onSelect={(d) => d && (setFrom(d), setPreview(null))} className="p-3 pointer-events-auto" />
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="space-y-1.5">
+            <Label>To</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="outline" className="w-full justify-start font-normal">
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {format(to, "PPP")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={to} onSelect={(d) => d && (setTo(d), setPreview(null))} className="p-3 pointer-events-auto" />
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+
+        {preview && (
+          <div className="rounded-lg border bg-muted/40 p-3 text-sm space-y-1">
+            <div className="flex justify-between"><span>Transactions</span><span className="font-medium">{preview.count}</span></div>
+            <div className="flex justify-between"><span>Revenue</span><span className="font-medium">{fmtMoney(preview.revenue)}</span></div>
+            <div className="flex justify-between"><span>Commissions</span><span className="font-medium">{fmtMoney(preview.commissions)}</span></div>
+            <div className="flex justify-between border-t pt-1 mt-1"><span>Net</span><span className="font-semibold">{fmtMoney(preview.revenue - preview.commissions)}</span></div>
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={handlePreview} disabled={busy} className="flex-1">
+            {busy ? "Loading…" : "Preview"}
+          </Button>
+          <Button type="button" onClick={handlePrint} disabled={busy} className="flex-1">
+            <FileDown className="mr-2 h-4 w-4" />
+            {busy ? "Generating…" : "Print PDF"}
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
