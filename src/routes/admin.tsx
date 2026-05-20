@@ -22,7 +22,7 @@ import { calcCommission } from "@/lib/commission";
 
 const search = z.object({
   tab: z
-    .enum(["overview", "users", "services", "styles", "tools", "stats", "settings", "appearance"])
+    .enum(["overview", "users", "services", "styles", "tools", "stats", "settings", "appearance", "theme", "statements"])
     .optional(),
 });
 
