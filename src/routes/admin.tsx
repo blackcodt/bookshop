@@ -94,6 +94,14 @@ function Admin() {
             <AppearanceTab />
           </TabsContent>
         )}
+        {isAdmin && (
+          <TabsContent value="theme">
+            <ThemeTab />
+          </TabsContent>
+        )}
+        <TabsContent value="statements">
+          <StatementsTab />
+        </TabsContent>
       </Tabs>
     </AppShell>
   );
